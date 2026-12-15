@@ -1,194 +1,76 @@
 # Masar Backend
 
-A complete backend API for a teacher recruitment platform built with Node.js, Express, TypeScript, and PostgreSQL. Features authentication and role-based access control for three user roles: Admin, Teacher, and School.
+REST API for the Masar teacher recruitment platform, serving Admin, Teacher, and School users with role-based access, teacher intro-video upload, and range-request video streaming.
 
-## Features
+**Frontend:** [masar](https://github.com/Emshaty68/masar)
 
-- 🔐 **Authentication & Authorization**
-  - JWT-based authentication with access and refresh tokens
-  - Role-based access control (Admin, Teacher, School)
-  - Bcrypt password hashing
-  - Secure route protection
+## My role
 
-- 👥 **User Management**
-  - Teacher registration and profiles
-  - School registration and profiles
-  - Admin user management
-  - Profile updates and validation
+I built this API end to end: data model, authentication and authorization, recruitment workflows, and video handling.
 
-- 🎥 **Video Upload**
-  - Teachers can upload introduction videos
-  - File validation (MP4, MOV, WEBM)
-  - Video management and deletion
-  - Stream routing with HTTP Range requests support
+## Stack
 
-- 🏫 **Selection & Acceptance Flow**
-  - Schools can browse, select, and accept teachers
-  - Admin tracking of selection and acceptance processes
-  - WhatsApp notifications placeholder integration for updates
+- Node.js with Express 5 and TypeScript
+- PostgreSQL with Prisma ORM
+- JWT access and refresh tokens, bcrypt password hashing, and cookie-based sessions
+- Zod request validation
+- Multer for video uploads, with HTTP range streaming for playback
+- Helmet, CORS, and Morgan for security headers, cross-origin access, and request logging
 
-- 🎓 **Specialties Management**
-  - Manage various educational specialties for teachers
+## Key features
 
-## Tech Stack
+- Authentication with access/refresh token flow and role-based access control (Admin, Teacher, School)
+- Teacher and school registration and profile management
+- Admin user management, including listing users and changing roles
+- Teacher intro-video upload with streaming playback
+- School-facing teacher discovery and selection workflows
+- Centralized error handling and a health-check endpoint
 
-- **Runtime**: Node.js
-- **Framework**: Express.js
-- **Language**: TypeScript
-- **Database**: PostgreSQL
-- **ORM**: Prisma
-- **Authentication**: JWT (jsonwebtoken)
-- **Password Hashing**: Bcrypt
-- **File Upload**: Multer
-- **Security**: Helmet, CORS
-- **Logging**: Morgan
+## Technical highlights
 
-## Project Structure
+- Refresh-token rotation with hashed token storage and reuse detection, so a replayed token invalidates the session.
+- Role checks enforced in middleware, keeping Admin/Teacher/School permissions out of individual route handlers.
+- Video streaming with HTTP range requests so intro videos seek and play progressively instead of downloading in full.
+- Zod schemas validating request bodies at the API boundary, with Prisma keeping database access type-safe.
 
-```
-masar-backend/
-├── prisma/              # Prisma schema and migrations
-├── src/
-│   ├── config/          # Configuration files (DB, environment)
-│   ├── controllers/     # Route controllers
-│   ├── middleware/      # Auth, role, and error middleware
-│   ├── routes/          # API routes
-│   ├── services/        # Business logic services (e.g. WhatsApp)
-│   ├── utils/           # Utility functions (upload, validators)
-│   ├── app.ts           # Express app setup
-│   ├── server.ts        # Server entry point
-│   ├── prisma.ts        # Prisma client initialization
-│   └── types.d.ts       # TypeScript type definitions
-├── uploads/             # Uploaded files directory
-├── .env                 # Environment variables (create from .env.example)
-├── .env.example         # Example environment variables
-├── package.json
-├── tsconfig.json
-└── README.md
-```
+## API overview
 
-## Getting Started
+- `POST /api/auth/register` — register a teacher or school
+- `POST /api/auth/login` — log in and receive tokens
+- `POST /api/auth/refresh` — rotate the refresh token
+- `POST /api/auth/logout` — end the session
+- `GET /api/teachers` — list teachers (School/Admin)
+- `POST /api/teachers/me/video` — upload an intro video (Teacher)
+- `GET /api/videos/:id` — stream a video with range support
+- `GET /api/health` — health check
 
-### Prerequisites
-
-- Node.js (v18 or higher)
-- PostgreSQL
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-
-   ```bash
-   git clone <repository-url>
-   cd masar-backend
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   npm install
-   ```
-
-3. **Set up environment variables**
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   Edit `.env` and configure your settings:
-   - `DATABASE_URL`: Your PostgreSQL connection string
-   - `JWT_SECRET`: Secret key for JWT tokens
-   - `PORT`: API Port (default 5000)
-
-4. **Initialize Database**
-
-   Push the Prisma schema to the database to create the necessary tables:
-
-   ```bash
-   npx prisma db push
-   npx prisma generate
-   ```
-
-5. **Start the development server**
-
-   ```bash
-   npm run dev
-   ```
-
-   The server will start at `http://localhost:5000`
-
-### Production Build
+## Local setup
 
 ```bash
-npm run build
-npm start
+git clone https://github.com/Emshaty68/masar-backend.git
+cd masar-backend
+npm install
 ```
 
-## API Endpoints Overview
+Create a local `.env` file (placeholders only — never commit real values):
 
-- **/api/auth** - Registration and Login for Admin, Teacher, and School
-- **/api/teachers** - Teacher directory, profiles, and management
-- **/api/schools** - School directory, profiles, and management
-- **/api/videos** - Teacher video uploads and streaming
-- **/api/selection** - Schools selecting teachers
-- **/api/specialties** - Managing educational specialties
-- **/api/acceptance** - Schools giving final acceptance to teachers
-
-## Authentication
-
-All protected routes require a Bearer token in the Authorization header:
-
-```
-Authorization: Bearer <your-jwt-token>
+```bash
+DATABASE_URL=postgresql://user:password@localhost:5432/masar
+JWT_ACCESS_SECRET=your-access-secret
+JWT_REFRESH_SECRET=your-refresh-secret
+PORT=4000
 ```
 
-## User Roles
+Apply the database schema and start the development server:
 
-### Admin
-- Full access to all resources
-- Can manage teachers, schools, specialties, and acceptances
-- Access to all administrative functions
-
-### Teacher
-- Register and manage own profile
-- Upload introduction videos
-- Manage specialties linked to their profile
-- Login with phone number + password
-
-### School
-- Register and manage own profile
-- Browse and select teachers
-- Send and track acceptances for teachers
-- Login with phone number + password
-
-## WhatsApp Integration
-
-The project includes a placeholder WhatsApp service in `src/services/whatsappService.ts`. It provides an architecture for integrating Twilio or Meta Cloud API to send notifications about acceptances and important events.
-
-## Error Handling
-
-The API uses consistent error responses:
-
-```json
-{
-  "success": false,
-  "message": "Error description",
-  "errors": [] // Optional validation errors
-}
+```bash
+npx prisma migrate dev
+npm run dev
 ```
 
-## Security Features
+Other scripts from `package.json`:
 
-- ✅ Password hashing with bcrypt
-- ✅ JWT token authentication
-- ✅ Role-based access control
-- ✅ Helmet for security headers
-- ✅ CORS configuration
-- ✅ Request validation
-- ✅ Prisma ORM type safety and SQL injection protection
-- ✅ File upload validation
-
-## License
-
-This project is licensed under the MIT License.
+```bash
+npm run build  # compile TypeScript to dist/
+npm run start  # run the compiled server
+```
