@@ -10,3 +10,8 @@ uploads
 config.bat
 
 /src/generated/prisma
+
+.env
+.env.local
+
+
